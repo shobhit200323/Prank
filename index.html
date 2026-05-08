@@ -215,28 +215,50 @@ body{
 
   function playAlarm(){
     if(!audioCtx) return;
-    if(audioCtx.state === 'suspended') audioCtx.resume();
-    try {
-      var now = audioCtx.currentTime;
-      var gain = audioCtx.createGain();
-      gain.connect(audioCtx.destination);
-      gain.gain.setValueAtTime(0, now);
+    var startAlarm = function() {
+      try {
+        var ctx = audioCtx;
+        var now = ctx.currentTime;
 
-      var osc = audioCtx.createOscillator();
-      osc.type = 'square';
-      osc.connect(gain);
+        var masterGain = ctx.createGain();
+        masterGain.gain.value = 0.6;
+        masterGain.connect(ctx.destination);
 
-      var beepCount = 18;
-      for(var i = 0; i < beepCount; i++){
-        var start = now + i * 0.28;
-        var end = start + 0.18;
-        osc.frequency.setValueAtTime(i % 2 === 0 ? 880 : 1040, start);
-        gain.gain.setValueAtTime(0.35, start);
-        gain.gain.setValueAtTime(0, end);
-      }
-      osc.start(now);
-      osc.stop(now + beepCount * 0.28);
-    } catch(e){}
+        var osc1 = ctx.createOscillator();
+        osc1.type = 'sawtooth';
+        var osc2 = ctx.createOscillator();
+        osc2.type = 'sawtooth';
+
+        var g1 = ctx.createGain();
+        var g2 = ctx.createGain();
+        osc1.connect(g1);
+        osc2.connect(g2);
+        g1.connect(masterGain);
+        g2.connect(masterGain);
+
+        var beepCount = 22;
+        for(var i = 0; i < beepCount; i++){
+          var start = now + i * 0.22;
+          var end = start + 0.16;
+          osc1.frequency.setValueAtTime(i % 2 === 0 ? 880 : 1100, start);
+          osc2.frequency.setValueAtTime(i % 2 === 0 ? 1100 : 880, start);
+          g1.gain.setValueAtTime(0.5, start);
+          g1.gain.setValueAtTime(0, end);
+          g2.gain.setValueAtTime(0.5, start);
+          g2.gain.setValueAtTime(0, end);
+        }
+        osc1.start(now);
+        osc2.start(now);
+        var stopTime = now + beepCount * 0.22 + 0.1;
+        osc1.stop(stopTime);
+        osc2.stop(stopTime);
+      } catch(e){}
+    };
+    if(audioCtx.state === 'suspended') {
+      audioCtx.resume().then(startAlarm, startAlarm);
+    } else {
+      startAlarm();
+    }
   }
 
   function triggerPrank(){
