@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Track Your Package - ExpressPost</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,sans-serif;
+  background:linear-gradient(135deg,#e8eaf6 0,#f5f5f5 100%);
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:16px;
+  -webkit-tap-highlight-color:transparent
+}
+.card{
+  background:#fff;
+  border-radius:20px;
+  box-shadow:0 8px 40px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.04);
+  width:100%;
+  max-width:400px;
+  overflow:hidden;
+  transition:opacity .3s,transform .3s
+}
+.card.hidden{opacity:0;transform:scale(.95);pointer-events:none}
+.header{
+  background:linear-gradient(135deg,#1a237e,#283593);
+  padding:24px 24px 20px;
+  color:#fff;
+  display:flex;
+  align-items:center;
+  gap:12px
+}
+.header-icon{
+  width:44px;height:44px;
+  background:rgba(255,255,255,.15);
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px
+}
+.header h1{font-size:18px;font-weight:700;letter-spacing:-.3px}
+.header p{font-size:13px;opacity:.8;margin-top:2px}
+.body{padding:20px 24px 24px}
+.tracking-row{
+  display:flex;justify-content:space-between;align-items:center;
+  background:#f5f7ff;padding:14px 16px;border-radius:12px;
+  margin-bottom:20px
+}
+.tracking-row label{font-size:12px;color:#666;text-transform:uppercase;letter-spacing:.5px}
+.tracking-row .num{font-size:15px;font-weight:700;color:#1a237e;letter-spacing:.5px;font-family:monospace}
+.status-badge{
+  display:inline-block;
+  background:#fff3e0;color:#e65100;
+  font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;
+  margin-bottom:16px
+}
+.progress-steps{margin:16px 0 20px;padding:0;list-style:none;position:relative}
+.progress-steps::before{
+  content:'';position:absolute;left:11px;top:8px;bottom:8px;
+  width:2px;background:#e0e0e0
+}
+.progress-steps li{
+  display:flex;align-items:flex-start;gap:14px;
+  padding:6px 0;position:relative;z-index:1
+}
+.progress-steps .dot{
+  width:24px;height:24px;min-width:24px;
+  border-radius:50%;border:2px solid #e0e0e0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;color:#bdbdbd;background:#fff;
+  margin-top:1px
+}
+.progress-steps .dot.active{border-color:#ff6f00;background:#fff3e0;color:#e65100}
+.progress-steps .dot.done{border-color:#43a047;background:#e8f5e9;color:#43a047}
+.progress-steps .step-text{font-size:14px;color:#424242;padding-top:3px}
+.progress-steps .step-text small{display:block;font-size:12px;color:#9e9e9e;margin-top:2px}
+.eta-box{
+  background:#f5f7ff;border-radius:12px;padding:16px;
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:24px
+}
+.eta-box .label{font-size:12px;color:#666;text-transform:uppercase;letter-spacing:.5px}
+.eta-box .value{font-size:16px;font-weight:700;color:#1a237e;margin-top:2px}
+.btn{
+  display:block;width:100%;
+  background:linear-gradient(135deg,#1a237e,#283593);
+  color:#fff;border:none;border-radius:12px;
+  padding:16px;font-size:16px;font-weight:600;
+  cursor:pointer;text-align:center;
+  transition:transform .15s,box-shadow .15s;
+  box-shadow:0 4px 16px rgba(26,35,126,.25);
+  -webkit-tap-highlight-color:transparent;
+  text-decoration:none
+}
+.btn:active{transform:scale(.97);box-shadow:0 2px 8px rgba(26,35,126,.2)}
+.footer-text{text-align:center;font-size:12px;color:#9e9e9e;margin-top:16px}
+/* Overlay */
+.overlay{
+  position:fixed;top:0;left:0;right:0;bottom:0;
+  background:#d32f2f;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:999;
+  opacity:0;pointer-events:none;
+  transition:opacity .4s
+}
+.overlay.show{opacity:1;pointer-events:auto}
+.overlay .emoji{font-size:72px;margin-bottom:8px;animation:shake .5s ease-in-out infinite}
+.overlay h1{
+  font-size:56px;font-weight:900;color:#fff;
+  text-align:center;letter-spacing:4px;
+  text-shadow:0 4px 20px rgba(0,0,0,.3);
+  line-height:1.1
+}
+.overlay h1 span{display:block}
+.overlay .sub{
+  color:rgba(255,255,255,.8);font-size:18px;
+  margin-top:12px;letter-spacing:2px;
+  text-transform:uppercase
+}
+.overlay .dismiss{
+  margin-top:40px;padding:12px 32px;
+  background:rgba(255,255,255,.2);color:#fff;
+  border:2px solid rgba(255,255,255,.4);border-radius:30px;
+  font-size:15px;font-weight:600;cursor:pointer;
+  transition:background .2s;
+  -webkit-tap-highlight-color:transparent
+}
+.overlay .dismiss:active{background:rgba(255,255,255,.35)}
+@keyframes shake{
+  0%,100%{transform:rotate(0)}
+  25%{transform:rotate(-12deg)}
+  75%{transform:rotate(12deg)}
+}
+@keyframes flash{
+  0%,100%{opacity:1}
+  50%{opacity:.3}
+}
+.overlay.show .emoji{animation:shake .4s ease-in-out infinite}
+.overlay.show h1{animation:flash .8s ease-in-out infinite}
+</style>
+</head>
+<body>
+
+<div class="card" id="card">
+  <div class="header">
+    <div class="header-icon">📦</div>
+    <div>
+      <h1>ExpressPost</h1>
+      <p>Real-time package tracking</p>
+    </div>
+  </div>
+  <div class="body">
+    <div class="tracking-row">
+      <div>
+        <label>Tracking Number</label>
+        <div class="num">1Z-9FX-7A2-6K4</div>
+      </div>
+      <div style="text-align:right">
+        <label>Service</label>
+        <div style="font-size:13px;font-weight:600;color:#424242;margin-top:2px">Express 1-Day</div>
+      </div>
+    </div>
+
+    <div class="status-badge">🚚 Out for Delivery</div>
+
+    <ul class="progress-steps">
+      <li><span class="dot done">✓</span><div class="step-text">Picked Up <small>May 7, 8:15 AM</small></div></li>
+      <li><span class="dot done">✓</span><div class="step-text">Arrived at Facility <small>May 7, 11:42 AM</small></div></li>
+      <li><span class="dot done">✓</span><div class="step-text">In Transit <small>May 7, 7:30 PM</small></div></li>
+      <li><span class="dot active">●</span><div class="step-text">Out for Delivery <small>May 8, 6:15 AM</small></div></li>
+      <li><span class="dot">○</span><div class="step-text">Delivered <small>Pending</small></div></li>
+    </ul>
+
+    <div class="eta-box">
+      <div>
+        <div class="label">Estimated Delivery</div>
+        <div class="value">Today, May 8</div>
+      </div>
+      <div style="text-align:right">
+        <div class="label">Time Window</div>
+        <div class="value" style="font-size:14px">2:30 – 4:30 PM</div>
+      </div>
+    </div>
+
+    <button class="btn" id="fakeBtn">View Delivery Details</button>
+    <div class="footer-text">Need help? Contact ExpressPost support</div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="emoji">⏰</div>
+  <h1><span>FOOLED</span><span>YOU!</span></h1>
+  <div class="sub">😂 Gotcha!</div>
+  <button class="dismiss" id="dismissBtn">OK, you got me</button>
+</div>
+
+<script>
+(function(){
+  var overlay = document.getElementById('overlay');
+  var dismissBtn = document.getElementById('dismissBtn');
+  var card = document.getElementById('card');
+  var audioCtx = null;
+  var alarmTimeout = null;
+  var alarmStarted = false;
+
+  function initAudio(){
+    if(audioCtx) return;
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch(e){}
+  }
+
+  function playAlarm(){
+    if(!audioCtx) return;
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    try {
+      var now = audioCtx.currentTime;
+      var gain = audioCtx.createGain();
+      gain.connect(audioCtx.destination);
+      gain.gain.setValueAtTime(0, now);
+
+      var osc = audioCtx.createOscillator();
+      osc.type = 'square';
+      osc.connect(gain);
+
+      var beepCount = 18;
+      for(var i = 0; i < beepCount; i++){
+        var start = now + i * 0.28;
+        var end = start + 0.18;
+        osc.frequency.setValueAtTime(i % 2 === 0 ? 880 : 1040, start);
+        gain.gain.setValueAtTime(0.35, start);
+        gain.gain.setValueAtTime(0, end);
+      }
+      osc.start(now);
+      osc.stop(now + beepCount * 0.28);
+    } catch(e){}
+  }
+
+  function triggerPrank(){
+    if(alarmStarted) return;
+    alarmStarted = true;
+
+    card.classList.add('hidden');
+    overlay.classList.add('show');
+    document.title = '⚠️ FOOLED YOU! ⚠️';
+
+    initAudio();
+    playAlarm();
+
+    try { navigator.vibrate && navigator.vibrate([200,100,200,100,200,100,400,150,200]); } catch(e){}
+  }
+
+  function setupAlarm(){
+    initAudio();
+    alarmTimeout = setTimeout(triggerPrank, 2200);
+  }
+
+  document.addEventListener('touchstart', function(){ initAudio(); if(audioCtx && audioCtx.state==='suspended') audioCtx.resume(); }, {once:true});
+  document.addEventListener('click', function(){ initAudio(); if(audioCtx && audioCtx.state==='suspended') audioCtx.resume(); }, {once:true});
+
+  setupAlarm();
+
+  dismissBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    overlay.classList.remove('show');
+    document.title = '😅 Got me!';
+    try { navigator.vibrate && navigator.vibrate(0); } catch(e){}
+  });
+
+  window.addEventListener('pagehide', function(){
+    if(alarmTimeout) clearTimeout(alarmTimeout);
+    if(audioCtx) audioCtx.close();
+  });
+})();
+</script>
+</body>
+</html>
